@@ -1,0 +1,11 @@
+{
+  "name": "Club de lectura",
+  "short_name": "Club de lectura",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E0C8FE",
+  "theme_color": "#E0C8FE",
+  "icons": [{ "src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

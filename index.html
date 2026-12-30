@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Club de lectura</title>
+<meta name="claude:search" content="App de club de lectura en español para el teléfono, que se abre como un regalo. Muestra los días que faltan para juntarse, deja arrastrar un marcapáginas por el canto del libro para marcar el avance, reparte las páginas en un calendario y guarda notas, preguntas para conversar y un estante de libros leídos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#E0C8FE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2B1740" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Club de lectura">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Literata:opsz,wght@7..72,400;7..72,650&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#E0C8FE,#2B1740);--ink:light-dark(#2A1240,#F6EDFF);--soft:light-dark(#5B4175,#CDB6E6);--paper:light-dark(#F3E8FF,#3B2257);--line:light-dark(#2A124033,#F6EDFF33);--deep:light-dark(#5D258B,#4A1C72);--btn:light-dark(#5D258B,#7E45B5);--sun:#FFC21A;--mark:#BF463D;--night:#2A1240}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Literata,Georgia,serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:32px}p{margin:0}
+.in{max-width:1040px;margin:0 auto;padding:0 20px;position:relative}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:0;border-radius:22px;background:var(--btn);color:#fff;font-weight:650;cursor:pointer;touch-action:manipulation}
+button.plain{background:none;color:inherit;padding:8px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+button:active{transform:scale(.97)}
+input,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)}
+label{display:block;font-weight:650;font-size:15px}label input,label textarea{margin-top:4px;font-weight:400;font-size:17px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:10px;padding:24px 20px;width:min(440px,calc(100vw - 32px));max-height:86vh;overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1a0a2ab3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gift{position:fixed;inset:0;z-index:9;background:#D3B0FC;color:var(--night);display:flex;flex-direction:column;justify-content:center;gap:28px;overflow:hidden;transition:transform .7s cubic-bezier(.7,0,.2,1)}
+#gift.off{transform:translateY(-102%)}
+#gift .words{padding:0 24px;max-width:560px}
+#gift h1{font-size:clamp(44px,13vw,72px)}
+#gift p{font-size:19px;margin-top:10px}
+#gift .hand{all:unset;cursor:pointer;display:block;width:min(92vw,440px);margin-left:-14px;animation:offer 3.6s ease-in-out infinite}
+#gift .hand:focus-visible{outline:3px solid var(--deep)}
+#gift img{display:block;width:100%}
+#gift.shake .hand{animation:shake .55s linear}
+#gift .words button{background:var(--night);margin-top:20px}
+@keyframes offer{50%{transform:translate(8px,-8px)}}
+@keyframes shake{20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-4deg) scale(1.04)}80%{transform:rotate(3deg) scale(1.08)}to{transform:scale(1.12)}}
+@media(min-width:760px) and (max-height:700px){#gift{flex-direction:row;align-items:center;justify-content:flex-start}}
+</style>
+<section id="gift" hidden>
+  <button class="hand" id="giftHand" aria-label="Abrir el regalo"><img src="regalo.png" alt="" width="320" height="320"></button>
+  <div class="words"><h1 id="giftTitle"></h1><p id="giftText"></p><button id="giftOpen">Abrir el regalo</button></div>
+</section>
+
+<style>
+#hero .in{min-height:300px;padding-top:28px;padding-bottom:36px}
+#hero .t{padding-right:132px}
+#hero .t>p{color:var(--soft)}
+#hero h1{font-size:clamp(38px,11vw,68px);margin:14px 0 12px;overflow-wrap:break-word}
+#hero .when{color:var(--ink)!important;font-weight:650;margin-top:22px}
+#ribbon{position:absolute;top:0;right:20px;width:108px;height:218px;background:var(--mark);color:#fff;text-align:center;padding:42px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 26px),0 100%);transform-origin:top;font-weight:650;line-height:1.25}
+#ribbon.drop{animation:drop .8s .35s cubic-bezier(.2,1.4,.4,1) backwards}
+#ribbon .big{font-size:62px;display:block;line-height:1;margin:4px 0 6px}#ribbon .big.w{font-size:36px}
+@keyframes drop{from{transform:translateY(-100%)}}
+#tip{background:var(--sun);color:var(--night)}#tip .in{display:flex;gap:16px;align-items:center;padding-block:12px;font-size:16px}#tip button{flex:none;background:var(--night)}
+@media(min-width:760px){#hero .t{padding-right:190px}#ribbon{width:140px;height:270px;padding-top:56px}#ribbon .big{font-size:84px}}
+</style>
+<aside id="tip" hidden><div class="in"><p>Ponla en tu pantalla de inicio antes de empezar: toca Compartir y luego Agregar a inicio. Ahí parte de cero, así que anota todo desde ese ícono.</p><button id="tipOk">Listo</button></div></aside>
+<header id="hero"><div class="in">
+  <div class="t"><p>Club de lectura</p><h1 id="title"></h1><p id="author"></p><p class="when" id="when"></p><button class="plain" id="edit">Editar libro o fecha</button></div>
+  <div id="ribbon"><span id="r1"></span><span class="big" id="r2"></span><span id="r3"></span></div>
+</div></header>
+
+<style>
+#read{background:var(--deep);color:#fff;padding:32px 0 36px}
+#read h2{font-size:clamp(34px,9.5vw,52px)}
+#read .say{margin-top:8px;font-size:18px;max-width:34em}
+#book{position:relative;height:150px;margin:40px 0 26px;border:solid #C9A2F5;border-width:0 9px;border-radius:3px}
+#book svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#book .un{fill:#9A6BC4}#book .re{fill:var(--sun)}
+#thumb{position:absolute;top:-22px;bottom:-14px;width:30px;margin-left:-15px;background:var(--mark);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 10px),0 100%);pointer-events:none}
+#thumb::after{content:"";position:absolute;inset:30px 13px 26px;background:repeating-linear-gradient(90deg,#fff 0 1.5px,transparent 1.5px 2.5px);opacity:.55}
+#page{position:absolute;left:-22px;top:-22px;width:calc(100% + 44px);height:calc(100% + 36px);margin:0;padding:0;opacity:0;cursor:grab;border:0}
+#page::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:180px}#page{-webkit-appearance:none;appearance:none}
+#page::-moz-range-thumb{width:44px;height:180px;border:0}
+#book:focus-within{outline:3px solid var(--sun);outline-offset:26px}
+#steps{display:flex;flex-wrap:wrap;gap:10px}#steps button{background:#fff;color:var(--night);flex:1 1 64px;white-space:nowrap}#steps button:disabled{opacity:.4;cursor:default}
+#steps .go{background:var(--sun);flex:2 1 170px}
+</style>
+<section id="read"><div class="in">
+  <h2 id="now"></h2><p class="say" id="say"></p>
+  <div id="book"><svg id="strips" preserveAspectRatio="none" aria-hidden="true"></svg><div id="thumb"></div><input type="range" id="page" min="0" aria-label="Página en la que vas"></div>
+  <div id="steps"><button data-s="-1" aria-label="Una página menos">−1</button><button data-s="1" aria-label="Una página más">+1</button><button data-s="10" aria-label="Diez páginas más">+10</button><button class="go" id="goal"></button></div>
+</div></section>
+
+<style>
+.two{display:grid;gap:48px;padding-top:44px;padding-bottom:44px}
+@media(min-width:860px){.two{grid-template-columns:1fr 1fr;gap:56px}}
+.two h2+p{color:var(--soft);margin-top:8px}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:20px;text-align:center}
+#cal b{font-size:14px;font-weight:400;color:var(--soft)}
+#cal div{height:56px;border-radius:6px;padding-top:7px;line-height:1.2;font-weight:650}
+#cal small{display:block;font-size:13px;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cal .past{color:var(--soft)}#cal .next{background:var(--paper)}#cal .read{background:var(--btn);color:#fff}#cal .today{background:var(--sun);color:var(--night)}#cal .club{background:var(--mark);color:#fff;border-radius:6px 6px 0 0;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 7px),0 100%)}
+#noteForm{margin-top:20px;display:grid;gap:14px}
+#noteForm textarea{min-height:104px;resize:vertical;display:block}
+#noteForm .r{display:flex;gap:12px;align-items:end}#noteForm .r label{width:96px}#noteForm .r button{flex:1;min-height:46px}
+#notes{list-style:none;margin:22px 0 0;padding:0}
+#notes li{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:14px 0;border-top:1.5px solid var(--line)}
+#notes li>span{font-family:Caprasimo,serif;font-size:22px;line-height:1.3}
+#notes p{white-space:pre-wrap;overflow-wrap:anywhere}
+#notes button,#copy{font-weight:400;font-size:15px;margin-right:18px}
+</style>
+<div class="in two">
+  <section><h2>Tu ritmo</h2><p id="paceText"></p><div id="cal"></div></section>
+  <section><h2>Notas para el club</h2><p>Una frase, una duda, algo que te dio risa.</p>
+    <form id="noteForm"><label>Nota<textarea id="noteText"></textarea></label><div class="r"><label>Página<input id="notePage" type="number" inputmode="numeric" min="0"></label><button id="noteSave">Guardar nota</button></div></form>
+    <ul id="notes"></ul><button class="plain" id="copy" hidden>Copiar todas las notas</button></section>
+</div>
+
+<style>
+#talk{background:var(--sun);color:var(--night);padding:40px 0 44px}
+#talk p{margin-top:10px;max-width:36em}#talk button{background:var(--night);margin-top:18px}
+#qs{list-style:none;margin:18px 0 0;padding:0;columns:2 320px;column-gap:48px}
+#qs li{break-inside:avoid;padding:14px 0;border-top:1.5px solid #2A124040;font-size:20px;line-height:1.35}
+</style>
+<section id="talk"><div class="in"><h2>Para conversar</h2><p id="lockText"></p><button id="unlock">Ver las preguntas igual</button><ul id="qs"></ul></div></section>
+
+<style>
+#shelf{padding-top:44px;padding-bottom:40px}
+#row{display:flex;align-items:flex-end;gap:5px;margin-top:22px;padding:0 10px;border-bottom:12px solid var(--btn);overflow-x:auto;min-height:200px}
+#row button,#row div{all:unset;box-sizing:border-box;flex:none;position:relative;writing-mode:vertical-rl;padding:14px 0;text-align:left;border-radius:3px 3px 0 0;font:16px/1.1 Caprasimo,Georgia,serif;display:flex;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#row button{cursor:pointer}#row button:focus-visible{outline:3px solid var(--sun);outline-offset:-4px}
+#row div{color:var(--ink);background:linear-gradient(0deg,var(--fill) var(--p),var(--paper) var(--p))}
+#shelf .r{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:22px;align-items:center}
+footer{padding-top:0;padding-bottom:48px;color:var(--soft);font-size:15px}
+#bookForm{display:grid;gap:14px;margin-top:18px}#bookForm .r{display:grid;grid-template-columns:110px 1fr;gap:12px}.end{display:flex;gap:20px;align-items:center;margin-top:6px}
+#oldNotes{white-space:pre-wrap;margin-top:14px;overflow-wrap:anywhere}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:440px;margin:auto;z-index:8;background:var(--night);color:#fff;border-radius:8px;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px}
+#toast button{background:none;color:var(--sun);padding:8px 0}
+</style>
+<section id="shelf" class="in"><h2>Tu estante</h2><div id="row"></div>
+  <div class="r"><button id="next">Empezar otro libro</button><p id="shelfText"></p></div></section>
+<footer class="in"><p>Tu avance y tus notas quedan guardados en este teléfono.</p><button class="plain" id="again">Volver a abrir el regalo</button></footer>
+
+<dialog id="bookDlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><form id="bookForm">
+  <label>Libro<input id="fTitle" required maxlength="90"></label><label>Autora o autor<input id="fAuthor" maxlength="60"></label>
+  <div class="r"><label>Páginas<input id="fPages" type="number" inputmode="numeric" min="1" max="3000" required></label><label>Día del club<input id="fDate" type="date" required></label></div>
+  <div class="end"><button id="fSave"></button><button type="button" class="plain" data-close>Cancelar</button></div></form></dialog>
+<dialog id="oldDlg" aria-labelledby="oldTitle"><h2 id="oldTitle"></h2><p id="oldInfo"></p><p id="oldNotes"></p><div class="end"><button data-close>Cerrar</button><button class="plain" id="oldDel">Quitar del estante</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Deshacer</button></div>
+
+<script>
+{
+// ---- Lo que puedes cambiar antes de regalarla ----
+const REGALO = { titulo: 'Un regalo para ti', texto: 'De Felipe, para tu club de lectura.' };
+const LIBRO = { title: 'Estupor y temblores', author: 'Amélie Nothomb', pages: 143, date: '2027-01-16' };
+const PREGUNTAS_DEL_LIBRO = ['¿Fubuki es villana, víctima o las dos cosas?', '¿Por qué crees que Amélie no renuncia?', '¿En qué parte te reíste y después te sentiste mal por reírte?', '¿Qué parte de esa oficina se parece a algún trabajo que hayas tenido?', '¿Qué habrías hecho tú en su lugar?'];
+const PREGUNTAS = ['¿Qué escena se te quedó dando vueltas?', '¿A qué personaje defenderías?', '¿Qué le cambiarías al final?', '¿Qué frase subrayaste?', '¿A quién se lo recomendarías, y a quién no?'];
+// --------------------------------------------------
+
+const $ = id => document.getElementById(id), KEY = 'club-de-lectura-v1';
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fresh = b => ({ ...b, page: 0, log: {}, notes: [], open: false });
+let S = { book: fresh(LIBRO), shelf: [], draft: '', gift: false, tip: false }, editing = null;
+try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+// Los días son números enteros, para que el horario de verano no los mueva
+const DAY = 864e5, num = iso => Date.parse(iso + 'T00:00Z') / DAY;
+const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
+const say = (n, o) => new Intl.DateTimeFormat('es', { ...o, timeZone: 'UTC' }).format(new Date(n * DAY));
+const weekday = n => (new Date(n * DAY).getUTCDay() + 6) % 7;
+const pags = n => n + (n === 1 ? ' página' : ' páginas');
+
+// Reparte lo que falta entre hoy y el día antes del club
+const planOf = b => {
+  const t = today(), n = num(b.date) - t, before = Object.keys(b.log).map(Number).filter(d => d < t).sort((x, y) => y - x)[0];
+  const start = Math.min(before == null ? 0 : b.log[before], b.page), targets = {};
+  if (n <= 0 || b.page >= b.pages) return { t, n, targets, goal: b.pages, pace: 0 };
+  const goal = Math.min(b.pages, start + Math.ceil((b.pages - start) / n));
+  targets[t] = goal;
+  let at = Math.max(goal, b.page);
+  const pace = n > 1 ? Math.ceil((b.pages - at) / (n - 1)) : 0;
+  for (let d = t + 1; d < t + n && at < b.pages; d++) targets[d] = at = Math.min(b.pages, at + pace);
+  return { t, n, targets, goal, pace: b.page < goal ? goal - start : pace };
+};
+
+const strips = pages => {
+  const n = Math.min(pages, 150), bars = [];
+  for (let i = 0; i < n; i++) { const x = Math.sin(i * 127.1 + 3) * 43758.5, top = 2 + 3.5 * (x - Math.floor(x)) ** 2; bars.push(`<rect x="${i + .17}" y="${top.toFixed(1)}" width=".66" height="${(100 - 2 * top).toFixed(1)}"/>`); }
+  $('strips').setAttribute('viewBox', `0 0 ${n} 100`);
+  $('strips').innerHTML = `<g class="un">${bars.join('')}</g><g class="re" id="done">${bars.join('')}</g>`;
+};
+
+const drawPage = () => {
+  const b = S.book, p = planOf(b), done = b.page >= b.pages, pct = 100 * b.page / b.pages;
+  $('now').textContent = done ? 'Terminaste el libro' : b.page ? `Página ${b.page} de ${b.pages}` : `${pags(b.pages)} por delante`;
+  $('say').textContent = done ? (p.n > 0 ? 'Ahora solo falta juntarse a conversarlo.' : 'Ya puedes conversarlo sin que nadie te cuente el final.')
+    : p.n <= 0 ? `Te quedan ${pags(b.pages - b.page)}.`
+    : b.page >= p.goal ? 'Por hoy cumpliste. Todo lo que leas ahora es ventaja.'
+    : `Hoy te conviene llegar a la página ${p.goal}. ${b.page ? 'Te faltan ' + (p.goal - b.page) + '.' : 'Arrastra el marcapáginas a medida que lees.'}`;
+  const r = $('page'); r.max = b.pages; r.value = b.page; r.setAttribute('aria-valuetext', `Página ${b.page} de ${b.pages}`);
+  $('thumb').style.left = pct + '%';
+  $('done').querySelectorAll('rect').forEach((e, i, all) => e.style.display = i < Math.round(all.length * b.page / b.pages) ? '' : 'none');
+  document.querySelectorAll('#steps [data-s]').forEach(e => e.disabled = e.dataset.s < 0 ? !b.page : done);
+  const g = p.n > 0 && b.page < p.goal ? p.goal : b.pages;
+  $('goal').hidden = done; $('goal').dataset.to = g; $('goal').textContent = g === b.pages ? 'Lo terminé' : `Llegué a la ${g}`;
+  drawCal(p); drawTalk(p, done); drawShelf();
+  if (document.activeElement !== $('notePage') && editing == null) $('notePage').value = b.page;
+};
+
+const drawCal = p => {
+  const b = S.book, club = p.t + p.n, first = p.t - weekday(p.t), last = Math.min(Math.max(club, p.t), first + 41), end = last - weekday(last) + 6, done = b.page >= b.pages;
+  $('paceText').textContent = p.n < 0 ? 'El club ya fue. Cuando elijan el próximo libro, acá aparece el nuevo plan.' : done ? 'Ya no te queda nada por leer.' : p.n === 0 ? 'El club es hoy.'
+    : `Con ${pags(p.pace)} al día llegas a tiempo. Abajo de cada día está la página a la que llegarías.`;
+  let h = [...'LMMJVSD'].map(d => `<b>${d}</b>`).join('');
+  for (let d = first; d <= end; d++) {
+    const log = b.log[d], c = d === club ? 'club' : d === p.t ? 'today' : d < p.t ? (log != null ? 'read' : 'past') : p.targets[d] ? 'next' : 'past';
+    const s = d === club ? 'club' : d < p.t ? (log ?? '') : d === p.t ? (done ? 'fin' : Math.max(b.page, p.targets[d] ?? 0) || '') : p.targets[d] ?? '';
+    h += `<div class="${c}">${new Date(d * DAY).getUTCDate()}<small>${s}</small></div>`;
+  }
+  $('cal').innerHTML = h;
+};
+
+const drawTalk = (p, done) => {
+  const b = S.book, qs = b.title === LIBRO.title ? PREGUNTAS_DEL_LIBRO : PREGUNTAS, open = done || p.n <= 0 || b.open;
+  $('qs').hidden = !open; $('unlock').hidden = $('lockText').hidden = open;
+  $('lockText').textContent = `Hay ${qs.length} preguntas guardadas. Se abren cuando termines el libro, para no adelantarte nada.`;
+  $('qs').innerHTML = qs.map(q => `<li>${esc(q)}</li>`).join('');
+};
+
+const spine = b => `height:${Math.max(150, Math.min(290, 36 + b.title.length * 10))}px;width:${Math.round(Math.min(84, 40 + b.pages / 16))}px`;
+const COLORS = [['#BF463D', '#fff'], ['#FFC21A', '#2A1240'], ['#8A4BC0', '#fff'], ['#F4A6A0', '#2A1240'], ['#2A1240', '#fff']];
+const drawShelf = () => {
+  const b = S.book;
+  $('row').innerHTML = S.shelf.map((o, i) => { const [bg, fg] = COLORS[i % COLORS.length]; return `<button data-i="${i}" style="${spine(o)};background:${bg};color:${fg}">${esc(o.title)}</button>`; }).join('')
+    + `<div style="${spine(b)};--p:${100 * b.page / b.pages}%;--fill:light-dark(#F4A6A0,#A63B33)">${esc(b.title)}</div>`;
+  const n = S.shelf.filter(o => o.page >= o.pages).length;
+  $('shelfText').textContent = n ? `${n} ${n === 1 ? 'libro leído' : 'libros leídos'}, ${pags(S.shelf.reduce((a, o) => a + o.page, 0))} en total.` : 'El lomo se va pintando a medida que lees.';
+};
+
+const drawNotes = () => {
+  const list = S.book.notes.map((n, i) => ({ ...n, i })).sort((a, b) => a.page - b.page);
+  $('notes').innerHTML = list.map(n => `<li><span>${n.page ? 'p. ' + n.page : 'Inicio'}</span><div><p>${esc(n.text)}</p><button class="plain" data-edit="${n.i}">Editar</button><button class="plain" data-del="${n.i}">Borrar</button></div></li>`).join('');
+  $('copy').hidden = !list.length; $('noteSave').textContent = editing == null ? 'Guardar nota' : 'Guardar cambios';
+};
+
+const drawAll = () => {
+  const b = S.book, n = num(b.date) - today();
+  $('title').textContent = b.title; $('author').textContent = b.author;
+  const w = say(num(b.date), { weekday: 'long' }), sameYear = b.date.slice(0, 4) == new Date().getFullYear();
+  $('when').textContent = w[0].toUpperCase() + w.slice(1) + ' ' + say(num(b.date), { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+  const [x, y, z] = n === 0 ? ['Es', 'Hoy', ''] : n > 0 ? [n === 1 ? 'Queda' : 'Quedan', n, n === 1 ? 'día' : 'días'] : ['Fue hace', -n, n === -1 ? 'día' : 'días'];
+  $('r1').textContent = x; $('r2').textContent = y; $('r3').textContent = z; $('r2').classList.toggle('w', String(y).length > 2);
+  strips(b.pages); drawPage(); drawNotes();
+};
+
+let timer;
+const toast = (msg, undo) => { const t = $('toast'); t.firstElementChild.textContent = msg; t.lastElementChild.hidden = !undo; t.lastElementChild.onclick = () => { undo(); save(); drawAll(); t.hidden = true; }; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => t.hidden = true, 6000); };
+
+const setPage = v => {
+  const b = S.book, t = today(); b.page = Math.max(0, Math.min(b.pages, Math.round(v)));
+  const before = Object.keys(b.log).map(Number).filter(d => d < t).sort((x, y) => y - x)[0];
+  if (b.page === (before == null ? 0 : b.log[before])) delete b.log[t]; else b.log[t] = b.page;
+  save(); drawPage();
+};
+$('page').addEventListener('input', e => setPage(+e.target.value));
+$('steps').addEventListener('click', e => { const s = e.target.dataset; if (s.s) setPage(S.book.page + +s.s); else if (s.to) setPage(+s.to); });
+$('unlock').onclick = () => { S.book.open = true; save(); drawPage(); };
+
+$('noteText').value = S.draft;
+$('noteText').addEventListener('input', e => { if (editing == null) { S.draft = e.target.value; save(); } });
+$('noteForm').addEventListener('submit', e => {
+  e.preventDefault(); const text = $('noteText').value.trim(); if (!text) return $('noteText').focus();
+  const note = { text, page: Math.max(0, Math.min(S.book.pages, Math.round(+$('notePage').value) || 0)) };
+  if (editing == null) S.book.notes.push(note); else S.book.notes[editing] = note;
+  editing = null; S.draft = $('noteText').value = ''; $('notePage').value = S.book.page; save(); drawNotes();
+});
+$('notes').addEventListener('click', e => {
+  const { edit, del } = e.target.dataset;
+  if (edit) { editing = +edit; const n = S.book.notes[editing]; $('noteText').value = n.text; $('notePage').value = n.page; drawNotes(); $('noteText').focus(); }
+  if (del) { const [old] = S.book.notes.splice(+del, 1); if (editing != null) { editing = null; $('noteText').value = S.draft; } save(); drawNotes(); toast('Nota borrada', () => S.book.notes.push(old)); }
+});
+$('copy').onclick = async () => {
+  const b = S.book, text = `${b.title}\n\n` + [...b.notes].sort((x, y) => x.page - y.page).map(n => (n.page ? `p. ${n.page}: ` : '') + n.text).join('\n\n');
+  try { await navigator.clipboard.writeText(text); toast('Notas copiadas'); } catch { toast('No se pudieron copiar. Mantén apretada una nota para seleccionarla.'); }
+};
+
+let mode;
+const askBook = m => {
+  mode = m; const b = m === 'edit' ? S.book : { title: '', author: '', pages: '', date: '' };
+  $('dlgTitle').textContent = m === 'edit' ? 'Editar libro' : 'Empezar otro libro'; $('fSave').textContent = m === 'edit' ? 'Guardar cambios' : 'Empezar';
+  $('fTitle').value = b.title; $('fAuthor').value = b.author; $('fPages').value = b.pages; $('fDate').value = b.date; $('bookDlg').showModal();
+};
+$('edit').onclick = () => askBook('edit'); $('next').onclick = () => askBook('new');
+$('bookForm').addEventListener('submit', e => {
+  e.preventDefault(); const v = { title: $('fTitle').value.trim(), author: $('fAuthor').value.trim(), pages: Math.round(+$('fPages').value), date: $('fDate').value };
+  if (!v.title) return $('fTitle').focus();
+  if (mode === 'edit') { Object.assign(S.book, v); S.book.page = Math.min(S.book.page, v.pages); for (const d in S.book.log) S.book.log[d] = Math.min(S.book.log[d], v.pages); }
+  else { if (S.book.page || S.book.notes.length) S.shelf.push(S.book); S.book = fresh(v); editing = null; $('noteText').value = S.draft; scrollTo({ top: 0 }); }
+  save(); $('bookDlg').close(); drawAll();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('row').addEventListener('click', e => {
+  const i = e.target.dataset.i; if (i == null) return; const o = S.shelf[i];
+  $('oldTitle').textContent = o.title; $('oldInfo').textContent = (o.author ? o.author + '. ' : '') + (o.page >= o.pages ? `Lo leíste completo, ${pags(o.pages)}.` : `Llegaste a la página ${o.page} de ${o.pages}.`);
+  $('oldNotes').textContent = o.notes.length ? [...o.notes].sort((a, b) => a.page - b.page).map(n => (n.page ? `p. ${n.page}: ` : '') + n.text).join('\n\n') : 'No guardaste notas de este libro.';
+  $('oldDel').onclick = () => { S.shelf.splice(i, 1); save(); drawShelf(); $('oldDlg').close(); toast('Libro quitado', () => S.shelf.splice(i, 0, o)); };
+  $('oldDlg').showModal();
+});
+
+// El regalo
+const showTip = () => { $('tip').hidden = S.tip || self !== top || navigator.standalone !== false; };
+const showGift = () => { const g = $('gift'); g.classList.remove('off', 'shake'); g.hidden = false; };
+const openGift = () => {
+  const g = $('gift'); if (g.classList.contains('shake')) return; g.classList.add('shake'); scrollTo({ top: 0 });
+  setTimeout(() => { g.classList.add('off'); $('ribbon').classList.remove('drop'); void $('ribbon').offsetWidth; $('ribbon').classList.add('drop'); }, 520);
+  setTimeout(() => { g.hidden = true; S.gift = true; save(); showTip(); }, 1300);
+};
+$('giftTitle').textContent = REGALO.titulo; $('giftText').textContent = REGALO.texto;
+$('giftHand').onclick = $('giftOpen').onclick = openGift; $('again').onclick = showGift;
+$('tipOk').onclick = () => { S.tip = true; save(); showTip(); };
+
+drawAll(); if (S.gift) showTip(); else showGift();
+let seen = today(); document.addEventListener('visibilitychange', () => { if (!document.hidden && seen !== today()) { seen = today(); drawAll(); } });
+}
+</script>
+</body>
+</html>
